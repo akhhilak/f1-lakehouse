@@ -1,0 +1,19 @@
+bundle:
+  name: f1_lakehouse
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog to build in (Free Edition gives you "workspace").
+    default: workspace
+  warehouse_id:
+    description: SQL warehouse the dashboard runs on.
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+targets:
+  dev:
+    mode: development   # prefixes names with [dev you] and pauses triggers
+    default: true

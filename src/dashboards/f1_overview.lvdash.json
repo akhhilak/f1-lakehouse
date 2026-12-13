@@ -1,0 +1,1058 @@
+{
+  "datasets": [
+    {
+      "name": "ds_driver_standings",
+      "displayName": "Driver standings",
+      "queryLines": [
+        "SELECT season, season_rank, driver_name, teams, nationality, race_entries, wins, podiums, poles, race_points, sprint_points, total_points FROM workspace.f1_gold.driver_season_standings"
+      ]
+    },
+    {
+      "name": "ds_team_standings",
+      "displayName": "Constructor standings",
+      "queryLines": [
+        "SELECT season, season_rank, constructor_name, wins, podiums, poles, total_points FROM workspace.f1_gold.constructor_season_standings"
+      ]
+    },
+    {
+      "name": "ds_races",
+      "displayName": "Races",
+      "queryLines": [
+        "SELECT season, round, race_name, race_date, circuit_name, country, winner, winning_team, CASE WHEN has_results THEN 1 ELSE 0 END AS races_completed, CASE WHEN has_sprint THEN 1 ELSE 0 END AS sprints, CASE WHEN has_sprint THEN 'Yes' ELSE '' END AS sprint_weekend FROM workspace.f1_gold.race_summary ORDER BY round"
+      ]
+    },
+    {
+      "name": "ds_career",
+      "displayName": "Career totals",
+      "queryLines": [
+        "SELECT driver_name, COUNT(*) AS seasons, COUNT_IF(season_rank = 1) AS top_scorer_seasons, SUM(race_entries) AS starts, SUM(wins) AS wins, SUM(podiums) AS podiums, SUM(poles) AS poles, SUM(total_points) AS points FROM workspace.f1_gold.driver_season_standings GROUP BY driver_id, driver_name ORDER BY wins DESC, podiums DESC LIMIT 25"
+      ]
+    },
+    {
+      "name": "ds_team_wins",
+      "displayName": "Team wins",
+      "queryLines": [
+        "SELECT constructor_name, SUM(wins) AS wins FROM workspace.f1_gold.constructor_season_standings GROUP BY constructor_name HAVING SUM(wins) > 0 ORDER BY wins DESC LIMIT 12"
+      ]
+    },
+    {
+      "name": "ds_decades",
+      "displayName": "By decade",
+      "queryLines": [
+        "SELECT CONCAT(CAST(FLOOR(season / 10) * 10 AS INT), 's') AS decade, COUNT_IF(finish_status_group = 'Retired') / COUNT(*) AS retired_share, COUNT_IF(is_win AND grid = 1) / COUNT_IF(is_win) AS pole_win_share FROM workspace.f1_silver.session_results WHERE session_type = 'RACE' GROUP BY 1 ORDER BY 1"
+      ]
+    },
+    {
+      "name": "ds_circuits",
+      "displayName": "Circuits",
+      "queryLines": [
+        "SELECT circuit_name, locality, country, latitude, longitude, races_held, first_season, last_season, pole_to_win_pct / 100 AS pole_to_win, most_wins_driver, most_wins FROM workspace.f1_gold.circuit_summary ORDER BY races_held DESC"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "season",
+      "displayName": "Season",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "season_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Formula 1 season view\n",
+                "\n",
+                "Pick a season. Points are race + sprint points scored."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 8,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_season",
+            "queries": [
+              {
+                "name": "ds_driver_standings_season",
+                "query": {
+                  "datasetName": "ds_driver_standings",
+                  "fields": [
+                    {
+                      "name": "season",
+                      "expression": "`season`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "ds_team_standings_season",
+                "query": {
+                  "datasetName": "ds_team_standings",
+                  "fields": [
+                    {
+                      "name": "season",
+                      "expression": "`season`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "ds_races_season",
+                "query": {
+                  "datasetName": "ds_races",
+                  "fields": [
+                    {
+                      "name": "season",
+                      "expression": "`season`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "season",
+                    "displayName": "Season",
+                    "queryName": "ds_driver_standings_season"
+                  },
+                  {
+                    "fieldName": "season",
+                    "displayName": "Season",
+                    "queryName": "ds_team_standings_season"
+                  },
+                  {
+                    "fieldName": "season",
+                    "displayName": "Season",
+                    "queryName": "ds_races_season"
+                  }
+                ]
+              },
+              "selection": {
+                "defaultSelection": {
+                  "values": {
+                    "dataType": "INTEGER",
+                    "values": [
+                      {
+                        "value": "2025"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Season"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_races",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_races",
+                  "fields": [
+                    {
+                      "name": "sum(races_completed)",
+                      "expression": "SUM(`races_completed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(races_completed)",
+                  "displayName": "Races run"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Races run"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_sprints",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_races",
+                  "fields": [
+                    {
+                      "name": "sum(sprints)",
+                      "expression": "SUM(`sprints`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(sprints)",
+                  "displayName": "Sprint races"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Sprint races"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_winners",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_races",
+                  "fields": [
+                    {
+                      "name": "countdistinct(winner)",
+                      "expression": "COUNT(DISTINCT `winner`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "countdistinct(winner)",
+                  "displayName": "Different winners"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Different winners"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_top_points",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_driver_standings",
+                  "fields": [
+                    {
+                      "name": "max(total_points)",
+                      "expression": "MAX(`total_points`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(total_points)",
+                  "displayName": "Top driver's points"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top driver's points"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_drivers",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_driver_standings",
+                  "fields": [
+                    {
+                      "name": "driver_name",
+                      "expression": "`driver_name`"
+                    },
+                    {
+                      "name": "total_points",
+                      "expression": "`total_points`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`season_rank` <= 10"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "total_points",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Points"
+                },
+                "y": {
+                  "fieldName": "driver_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Driver"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Driver standings (top 10)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_teams",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_team_standings",
+                  "fields": [
+                    {
+                      "name": "constructor_name",
+                      "expression": "`constructor_name`"
+                    },
+                    {
+                      "name": "total_points",
+                      "expression": "`total_points`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "total_points",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Points"
+                },
+                "y": {
+                  "fieldName": "constructor_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Constructor"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Constructor standings"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "table_races",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_races",
+                  "fields": [
+                    {
+                      "name": "round",
+                      "expression": "`round`"
+                    },
+                    {
+                      "name": "race_name",
+                      "expression": "`race_name`"
+                    },
+                    {
+                      "name": "race_date",
+                      "expression": "`race_date`"
+                    },
+                    {
+                      "name": "circuit_name",
+                      "expression": "`circuit_name`"
+                    },
+                    {
+                      "name": "country",
+                      "expression": "`country`"
+                    },
+                    {
+                      "name": "winner",
+                      "expression": "`winner`"
+                    },
+                    {
+                      "name": "winning_team",
+                      "expression": "`winning_team`"
+                    },
+                    {
+                      "name": "sprint_weekend",
+                      "expression": "`sprint_weekend`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "round",
+                    "displayName": "Round"
+                  },
+                  {
+                    "fieldName": "race_name",
+                    "displayName": "Race"
+                  },
+                  {
+                    "fieldName": "race_date",
+                    "displayName": "Date"
+                  },
+                  {
+                    "fieldName": "circuit_name",
+                    "displayName": "Circuit"
+                  },
+                  {
+                    "fieldName": "country",
+                    "displayName": "Country"
+                  },
+                  {
+                    "fieldName": "winner",
+                    "displayName": "Winner"
+                  },
+                  {
+                    "fieldName": "winning_team",
+                    "displayName": "Team"
+                  },
+                  {
+                    "fieldName": "sprint_weekend",
+                    "displayName": "Sprint"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Race calendar and winners"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 12,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "table_standings",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_driver_standings",
+                  "fields": [
+                    {
+                      "name": "season_rank",
+                      "expression": "`season_rank`"
+                    },
+                    {
+                      "name": "driver_name",
+                      "expression": "`driver_name`"
+                    },
+                    {
+                      "name": "teams",
+                      "expression": "`teams`"
+                    },
+                    {
+                      "name": "wins",
+                      "expression": "`wins`"
+                    },
+                    {
+                      "name": "podiums",
+                      "expression": "`podiums`"
+                    },
+                    {
+                      "name": "poles",
+                      "expression": "`poles`"
+                    },
+                    {
+                      "name": "race_points",
+                      "expression": "`race_points`"
+                    },
+                    {
+                      "name": "sprint_points",
+                      "expression": "`sprint_points`"
+                    },
+                    {
+                      "name": "total_points",
+                      "expression": "`total_points`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "season_rank",
+                    "displayName": "Pos"
+                  },
+                  {
+                    "fieldName": "driver_name",
+                    "displayName": "Driver"
+                  },
+                  {
+                    "fieldName": "teams",
+                    "displayName": "Team"
+                  },
+                  {
+                    "fieldName": "wins",
+                    "displayName": "Wins"
+                  },
+                  {
+                    "fieldName": "podiums",
+                    "displayName": "Podiums"
+                  },
+                  {
+                    "fieldName": "poles",
+                    "displayName": "Poles"
+                  },
+                  {
+                    "fieldName": "race_points",
+                    "displayName": "Race pts"
+                  },
+                  {
+                    "fieldName": "sprint_points",
+                    "displayName": "Sprint pts"
+                  },
+                  {
+                    "fieldName": "total_points",
+                    "displayName": "Total"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Full driver standings"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 12,
+            "height": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "all_time",
+      "displayName": "All time",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "alltime_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## 75 years of Formula 1 (1950–2025)\n",
+                "\n",
+                "Career records, circuits and how the sport changed by decade."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "map_circuits",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_circuits",
+                  "fields": [
+                    {
+                      "name": "latitude",
+                      "expression": "`latitude`"
+                    },
+                    {
+                      "name": "longitude",
+                      "expression": "`longitude`"
+                    },
+                    {
+                      "name": "races_held",
+                      "expression": "`races_held`"
+                    },
+                    {
+                      "name": "circuit_name",
+                      "expression": "`circuit_name`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "symbol-map",
+              "encodings": {
+                "coordinates": {
+                  "latitude": {
+                    "fieldName": "latitude"
+                  },
+                  "longitude": {
+                    "fieldName": "longitude"
+                  }
+                },
+                "size": {
+                  "fieldName": "races_held",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Races held"
+                },
+                "color": {
+                  "fieldName": "races_held",
+                  "displayName": "Races held",
+                  "scale": {
+                    "type": "quantitative",
+                    "colorRamp": {
+                      "mode": "scheme",
+                      "scheme": "YlGnBu"
+                    }
+                  }
+                }
+              },
+              "mark": {
+                "opacity": 0.8
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Where F1 has raced",
+                "showDescription": true,
+                "description": "Bubble size = Grands Prix held"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 7,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "table_circuits",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_circuits",
+                  "fields": [
+                    {
+                      "name": "circuit_name",
+                      "expression": "`circuit_name`"
+                    },
+                    {
+                      "name": "country",
+                      "expression": "`country`"
+                    },
+                    {
+                      "name": "races_held",
+                      "expression": "`races_held`"
+                    },
+                    {
+                      "name": "most_wins_driver",
+                      "expression": "`most_wins_driver`"
+                    },
+                    {
+                      "name": "most_wins",
+                      "expression": "`most_wins`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "circuit_name",
+                    "displayName": "Circuit"
+                  },
+                  {
+                    "fieldName": "country",
+                    "displayName": "Country"
+                  },
+                  {
+                    "fieldName": "races_held",
+                    "displayName": "Races"
+                  },
+                  {
+                    "fieldName": "most_wins_driver",
+                    "displayName": "Most wins"
+                  },
+                  {
+                    "fieldName": "most_wins",
+                    "displayName": "Wins"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Most-used circuits"
+              }
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 2,
+            "width": 5,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "table_career",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_career",
+                  "fields": [
+                    {
+                      "name": "driver_name",
+                      "expression": "`driver_name`"
+                    },
+                    {
+                      "name": "seasons",
+                      "expression": "`seasons`"
+                    },
+                    {
+                      "name": "starts",
+                      "expression": "`starts`"
+                    },
+                    {
+                      "name": "wins",
+                      "expression": "`wins`"
+                    },
+                    {
+                      "name": "podiums",
+                      "expression": "`podiums`"
+                    },
+                    {
+                      "name": "poles",
+                      "expression": "`poles`"
+                    },
+                    {
+                      "name": "top_scorer_seasons",
+                      "expression": "`top_scorer_seasons`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "driver_name",
+                    "displayName": "Driver"
+                  },
+                  {
+                    "fieldName": "seasons",
+                    "displayName": "Seasons"
+                  },
+                  {
+                    "fieldName": "starts",
+                    "displayName": "Starts"
+                  },
+                  {
+                    "fieldName": "wins",
+                    "displayName": "Wins"
+                  },
+                  {
+                    "fieldName": "podiums",
+                    "displayName": "Podiums"
+                  },
+                  {
+                    "fieldName": "poles",
+                    "displayName": "Poles"
+                  },
+                  {
+                    "fieldName": "top_scorer_seasons",
+                    "displayName": "Top-scorer seasons"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Most race wins (drivers)",
+                "showDescription": true,
+                "description": "Top-scorer seasons = most points scored; before 1991 dropped-score rules could give the title to someone else"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 7,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_team_wins",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_team_wins",
+                  "fields": [
+                    {
+                      "name": "constructor_name",
+                      "expression": "`constructor_name`"
+                    },
+                    {
+                      "name": "wins",
+                      "expression": "`wins`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "wins",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Wins"
+                },
+                "y": {
+                  "fieldName": "constructor_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Constructor"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Most race wins (teams)"
+              }
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 10,
+            "width": 5,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "line_decades",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_decades",
+                  "fields": [
+                    {
+                      "name": "decade",
+                      "expression": "`decade`"
+                    },
+                    {
+                      "name": "retired_share",
+                      "expression": "`retired_share`"
+                    },
+                    {
+                      "name": "pole_win_share",
+                      "expression": "`pole_win_share`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "decade",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Decade"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "retired_share",
+                      "displayName": "Entries that retired"
+                    },
+                    {
+                      "fieldName": "pole_win_share",
+                      "displayName": "Wins from pole"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cars got reliable, pole got more valuable",
+                "showDescription": true,
+                "description": "Share of race entries that retired, and share of wins taken from pole, by decade"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+.databricks/
+__pycache__/
+.pytest_cache/
+.venv/
+spark-warehouse/
+metastore_db/
+derby.log
+.DS_Store
+# raw data lives in the Databricks volume, not in git
+landing/

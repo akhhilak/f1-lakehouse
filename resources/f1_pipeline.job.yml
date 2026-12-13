@@ -1,0 +1,46 @@
+resources:
+  jobs:
+    f1_pipeline:
+      name: f1_pipeline
+      max_concurrent_runs: 1
+
+      # Runs when a new file lands in events/ (e.g. batch_complete_003.flag).
+      # Paused in the dev target; unpause it in the Jobs UI to try it.
+      trigger:
+        file_arrival:
+          url: /Volumes/${var.catalog}/f1_raw/landing/events/
+
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+
+      # No cluster settings: tasks run on serverless compute.
+      tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: ../src/00_setup.py
+
+        - task_key: bronze_ingest
+          depends_on: [{ task_key: setup }]
+          notebook_task:
+            notebook_path: ../src/01_bronze_ingest.py
+
+        - task_key: silver_reference
+          depends_on: [{ task_key: bronze_ingest }]
+          notebook_task:
+            notebook_path: ../src/02_silver_reference.py
+
+        - task_key: silver_results
+          depends_on: [{ task_key: silver_reference }]
+          notebook_task:
+            notebook_path: ../src/03_silver_results.py
+
+        - task_key: gold
+          depends_on: [{ task_key: silver_results }]
+          notebook_task:
+            notebook_path: ../src/04_gold.py
+
+        - task_key: data_quality
+          depends_on: [{ task_key: gold }]
+          notebook_task:
+            notebook_path: ../src/05_data_quality.py

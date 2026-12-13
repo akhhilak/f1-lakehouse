@@ -1,0 +1,6 @@
+resources:
+  dashboards:
+    f1_overview:
+      display_name: F1 Overview
+      file_path: ../src/dashboards/f1_overview.lvdash.json
+      warehouse_id: ${var.warehouse_id}
