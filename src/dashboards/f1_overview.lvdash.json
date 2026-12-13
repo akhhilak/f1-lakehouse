@@ -4,14 +4,14 @@
       "name": "ds_driver_standings",
       "displayName": "Driver standings",
       "queryLines": [
-        "SELECT season, season_rank, driver_name, teams, nationality, race_entries, wins, podiums, poles, race_points, sprint_points, total_points FROM workspace.f1_gold.driver_season_standings"
+        "SELECT season, season_rank, driver_name, teams, nationality, race_entries, wins, podiums, poles, CAST(race_points AS DOUBLE) AS race_points, CAST(sprint_points AS DOUBLE) AS sprint_points, CAST(total_points AS DOUBLE) AS total_points FROM workspace.f1_gold.driver_season_standings"
       ]
     },
     {
       "name": "ds_team_standings",
       "displayName": "Constructor standings",
       "queryLines": [
-        "SELECT season, season_rank, constructor_name, wins, podiums, poles, total_points FROM workspace.f1_gold.constructor_season_standings"
+        "SELECT season, season_rank, constructor_name, wins, podiums, poles, CAST(total_points AS DOUBLE) AS total_points FROM workspace.f1_gold.constructor_season_standings"
       ]
     },
     {
@@ -25,7 +25,7 @@
       "name": "ds_career",
       "displayName": "Career totals",
       "queryLines": [
-        "SELECT driver_name, COUNT(*) AS seasons, COUNT_IF(season_rank = 1) AS top_scorer_seasons, SUM(race_entries) AS starts, SUM(wins) AS wins, SUM(podiums) AS podiums, SUM(poles) AS poles, SUM(total_points) AS points FROM workspace.f1_gold.driver_season_standings GROUP BY driver_id, driver_name ORDER BY wins DESC, podiums DESC LIMIT 25"
+        "SELECT driver_name, COUNT(*) AS seasons, COUNT_IF(season_rank = 1) AS top_scorer_seasons, SUM(race_entries) AS starts, SUM(wins) AS wins, SUM(podiums) AS podiums, SUM(poles) AS poles, CAST(SUM(total_points) AS DOUBLE) AS points FROM workspace.f1_gold.driver_season_standings GROUP BY driver_id, driver_name ORDER BY wins DESC, podiums DESC LIMIT 25"
       ]
     },
     {
@@ -624,15 +624,36 @@
                   },
                   {
                     "fieldName": "race_points",
-                    "displayName": "Race pts"
+                    "displayName": "Race pts",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
                   },
                   {
                     "fieldName": "sprint_points",
-                    "displayName": "Sprint pts"
+                    "displayName": "Sprint pts",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
                   },
                   {
                     "fieldName": "total_points",
-                    "displayName": "Total"
+                    "displayName": "Total",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
                   }
                 ]
               },
@@ -1018,6 +1039,7 @@
                   "scale": {
                     "type": "quantitative"
                   },
+                  "displayName": "Share",
                   "format": {
                     "type": "number-percent",
                     "decimalPlaces": {
